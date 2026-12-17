@@ -72,17 +72,25 @@ npm start
 
 ### Routing config
 
-The `routing-config.yaml` file maps repos to Hermes deployments:
+The `routing-config.yaml` file maps repos (and optionally work-item labels) to Hermes deployments:
 
 ```yaml
 hermes:
   <hermes-id>:
     name: <display-name>
     url: <hermes-webhook-url>
+    path: /webhooks/<route-name>
     repos:
       - <org>/<repo-name>
-      - ...
+    labels: [frontend]        # optional: route to this target when a payload label matches
 ```
+
+Precedence for a delivery:
+
+1. a target whose `labels` intersects the payload's labels (first such target in config order wins) —
+   used for specialist-profile routing (e.g. `frontend` → frontend-developer profile);
+2. a target with no `labels` for that repo (the default/orchestrator);
+3. a `*` repo catch-all.
 
 ## API
 

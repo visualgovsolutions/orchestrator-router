@@ -1,13 +1,42 @@
-# Routing configuration: maps repos to Hermes deployments
-# Each Hermes deployment handles a subset of repos.
+# Routing configuration: maps repos + optional work-item labels to Hermes deployments.
+#
+# Precedence for a delivery:
+#   1. a target whose `labels:` intersects the payload's labels (first label-declaring
+#      target in this file wins) — specialist profile routing;
+#   2. a target with no `labels:` (the repo's default/orchestrator);
+#   3. a `*` repo catch-all.
+# Targets with `labels` point at per-profile static webhook routes on the multiplexed
+# gateway (/p/<profile>/webhooks/<route-name>).
 
 hermes:
   orchestrator:
     name: "Orchestrator (hostinger-vps)"
-    # Gateway on the same box: multiplexed webhook listener, route bound to the
-    # orchestrator profile (see hermes-secondbrain docs/GITHUB-ORCHESTRATION-SPEC.md).
+    # Default target for the repo: unlabelled items, `urgent`, or labels with no specialist.
     url: "http://127.0.0.1:8644/p/orchestrator"
     path: "/webhooks/github-issues"
     repos:
-      # Explicit allowlist: only these repos are routed to the orchestrator.
       - visualgovsolutions/orchestrator-router
+
+  frontend-developer:
+    name: "Frontend Developer"
+    url: "http://127.0.0.1:8644/p/frontend-developer"
+    path: "/webhooks/github-frontend"
+    repos:
+      - visualgovsolutions/orchestrator-router
+    labels: [frontend]
+
+  research:
+    name: "Research"
+    url: "http://127.0.0.1:8644/p/research"
+    path: "/webhooks/github-research"
+    repos:
+      - visualgovsolutions/orchestrator-router
+    labels: [research]
+
+  devops-engineer:
+    name: "DevOps Engineer"
+    url: "http://127.0.0.1:8644/p/devops-engineer"
+    path: "/webhooks/github-devops"
+    repos:
+      - visualgovsolutions/orchestrator-router
+    labels: [devops, dns]
