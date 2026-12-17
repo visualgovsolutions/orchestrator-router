@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import express, { Request, Response } from 'express';
 import { Router } from './router.js';
 import { Forwarder } from './forwarder.js';
+import { normalizeForCoalescing } from './payload-normalizer.js';
 import { Logger } from './logger.js';
 import { WebhookPayload } from './types.js';
 
@@ -75,6 +76,16 @@ app.post('/webhooks/github', (req: Request, res: Response) => {
 
     const url = `${target.url}${target.path || '/webhooks/github'}`;
 
+    // Stock Hermes coalesces on `issue.number`; PR/review payloads carry the number at
+    // pull_request.number, so fill `issue.number` in and re-sign the body with the same
+    // shared secret — keeps Hermes core unpatched (backend updates cannot drop this).
+    const normalized = normalizeForCoalescing(raw, payload, WEBHOOK_SECRET);
+    const forwardBody = normalized ? normalized.rawBody : raw;
+    const forwardSignature = normalized ? normalized.signature : signature!;
+    if (normalized) {
+      Logger.info('Normalized payload for coalescing', { repo, event });
+    }
+
     // Ack GitHub immediately (it times out a delivery after ~10s); retry the
     // forward in the background with backoff, and dead-letter what still fails
     // rather than returning 500 to GitHub.
@@ -90,9 +101,9 @@ app.post('/webhooks/github', (req: Request, res: Response) => {
     void forwarder
       .forward({
         url,
-        rawBody: raw,
+        rawBody: forwardBody,
         event,
-        signature: signature!,
+        signature: forwardSignature,
         delivery,
         repo,
         targetName: target.name,
