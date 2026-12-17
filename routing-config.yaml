@@ -1,0 +1,29 @@
+# Routing configuration: maps repos to Hermes deployments
+# Each Hermes deployment handles a subset of repos
+
+hermes:
+  hermes1:
+    name: "Hermes 1"
+    url: "https://hermes1.example.com"
+    repos:
+      - visualgovsolutions/repo-1
+      - visualgovsolutions/repo-2
+      - visualgovsolutions/repo-3
+      # Add 20 repos here
+
+  hermes2:
+    name: "Hermes 2"
+    url: "https://hermes2.example.com"
+    repos:
+      - visualgovsolutions/repo-21
+      - visualgovsolutions/repo-22
+      - visualgovsolutions/repo-23
+      # Add 50 repos here
+
+  # Add more Hermes deployments as needed
+  # hermes3:
+  #   name: "Hermes 3"
+  #   url: "https://hermes3.example.com"
+  #   repos:
+  #     - visualgovsolutions/repo-71
+  #     - visualgovsolutions/repo-72
