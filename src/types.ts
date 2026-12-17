@@ -1,6 +1,8 @@
 export interface HermesTarget {
   name: string;
   url: string;
+  /** Webhook path under `url` that accepts GitHub events (default: /webhooks/github). */
+  path?: string;
   repos: string[];
 }
 

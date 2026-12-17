@@ -12,16 +12,24 @@ export class Router {
     const configContent = readFileSync(configPath, 'utf-8');
     this.config = load(configContent) as RoutingConfig;
     this.repoToHermes = this.buildRoutingTable();
-    
+
     Logger.info('Router initialized', {
       hermesCount: Object.keys(this.config.hermes).length,
       repoCount: this.repoToHermes.size
     });
   }
 
+  targetCount(): number {
+    return Object.keys(this.config.hermes).length;
+  }
+
+  repoCount(): number {
+    return this.repoToHermes.size;
+  }
+
   private buildRoutingTable(): Map<string, HermesTarget> {
     const table = new Map<string, HermesTarget>();
-    
+
     for (const [hermesId, hermes] of Object.entries(this.config.hermes)) {
       for (const repo of hermes.repos) {
         if (table.has(repo)) {
@@ -30,25 +38,31 @@ export class Router {
         table.set(repo, hermes);
       }
     }
-    
+
     return table;
   }
 
-  async route(payload: WebhookPayload): Promise<RoutingResult> {
+  async route(
+    payload: WebhookPayload,
+    event: string = this.detectEvent(payload),
+    rawBody: Buffer = Buffer.from(JSON.stringify(payload)),
+    signature?: string,
+    delivery?: string,
+  ): Promise<RoutingResult> {
     const repo = payload.repository.full_name;
-    const event = this.detectEvent(payload);
-    
+
     Logger.debug('Routing webhook', { repo, event });
-    
-    const target = this.repoToHermes.get(repo);
-    
+
+    // A "*" entry in repos is a catch-all for any repo not mapped explicitly.
+    const target = this.repoToHermes.get(repo) ?? this.repoToHermes.get('*');
+
     if (!target) {
       Logger.warn('Unassigned repo', { repo });
       return { routed: false, repo, event };
     }
-    
+
     try {
-      await this.forwardToHermes(target, payload);
+      await this.forwardToHermes(target, rawBody, event, signature, delivery);
       Logger.info('Webhook routed', { repo, target: target.name, event });
       return { routed: true, target, repo, event };
     } catch (error) {
@@ -57,15 +71,28 @@ export class Router {
     }
   }
 
-  private async forwardToHermes(target: HermesTarget, payload: WebhookPayload): Promise<void> {
-    const url = `${target.url}/webhooks/github`;
-    
-    await axios.post(url, payload, {
+  private async forwardToHermes(
+    target: HermesTarget,
+    rawBody: Buffer,
+    event: string,
+    signature?: string,
+    delivery?: string,
+  ): Promise<void> {
+    const targetPath = target.path || '/webhooks/github';
+    const url = `${target.url}${targetPath}`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Forwarded-From': 'orchestrator-router',
+      'X-GitHub-Event': event,
+    };
+    if (signature) headers['X-Hub-Signature-256'] = signature;
+    if (delivery) headers['X-GitHub-Delivery'] = delivery;
+
+    // Forward the exact raw bytes and the original signature: Hermes re-verifies
+    // the same HMAC with the shared secret.
+    await axios.post(url, rawBody, {
       timeout: 10000,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Forwarded-From': 'orchestrator-router'
-      }
+      headers,
     });
   }
 
