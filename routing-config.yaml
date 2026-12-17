@@ -7,15 +7,23 @@
 #   3. a `*` repo catch-all.
 # Targets with `labels` point at per-profile static webhook routes on the multiplexed
 # gateway (/p/<profile>/webhooks/<route-name>).
+#
+# Two kinds of specialist:
+#   - role agents (universal, all repos): frontend-developer, devops-engineer, research,
+#     database-engineer
+#   - project ops agents: melted-magic-ops (monitoring/alerting/infra for the Melted Magic
+#     website + admin portal; `ops`/`monitoring`/`alert` labels; never writes application code)
 
 hermes:
   orchestrator:
     name: "Orchestrator (hostinger-vps)"
-    # Default target for the repo: unlabelled items, `urgent`, or labels with no specialist.
+    # Default target: unlabelled items, `urgent`, or labels with no specialist.
     url: "http://127.0.0.1:8644/p/orchestrator"
     path: "/webhooks/github-issues"
     repos:
       - visualgovsolutions/orchestrator-router
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
 
   frontend-developer:
     name: "Frontend Developer"
@@ -23,6 +31,8 @@ hermes:
     path: "/webhooks/github-frontend"
     repos:
       - visualgovsolutions/orchestrator-router
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
     labels: [frontend]
 
   research:
@@ -31,6 +41,8 @@ hermes:
     path: "/webhooks/github-research"
     repos:
       - visualgovsolutions/orchestrator-router
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
     labels: [research]
 
   devops-engineer:
@@ -39,4 +51,25 @@ hermes:
     path: "/webhooks/github-devops"
     repos:
       - visualgovsolutions/orchestrator-router
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
     labels: [devops, dns]
+
+  database-engineer:
+    name: "Database Engineer"
+    url: "http://127.0.0.1:8644/p/database-engineer"
+    path: "/webhooks/github-database"
+    repos:
+      - visualgovsolutions/orchestrator-router
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
+    labels: [database, sql, migration]
+
+  melted-magic-ops:
+    name: "Melted Magic Ops"
+    url: "http://127.0.0.1:8644/p/melted-magic-ops"
+    path: "/webhooks/github-ops"
+    repos:
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
+    labels: [ops, monitoring, alert]
