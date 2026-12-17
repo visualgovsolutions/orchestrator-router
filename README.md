@@ -19,6 +19,8 @@ GitHub Org (100+ repos)
          └─ 30 repos → (unassigned)
 ```
 
+> Integration spec for the Hermes side (multiplexed gateway webhook listener, route binding to the `orchestrator` profile, signature verification, deployment): [docs/GITHUB-ORCHESTRATION-SPEC.md in hermes-secondbrain](https://github.com/visualgovsolutions/hermes-secondbrain/blob/main/docs/GITHUB-ORCHESTRATION-SPEC.md).
+
 ## Setup
 
 ### 1. Install dependencies
