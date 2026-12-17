@@ -175,3 +175,5 @@ npm run build
 ## License
 
 MIT
+
+<!-- router normalize test -->
