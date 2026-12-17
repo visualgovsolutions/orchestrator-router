@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import express, { Request, Response } from 'express';
 import { Router } from './router.js';
+import { Forwarder } from './forwarder.js';
 import { Logger } from './logger.js';
 import { WebhookPayload } from './types.js';
 
@@ -18,6 +19,12 @@ app.use(express.json({
 }));
 
 const router = new Router(CONFIG_PATH);
+const forwarder = new Forwarder({
+  maxAttempts: Number(process.env.FORWARD_MAX_ATTEMPTS || 3),
+  timeoutMs: Number(process.env.FORWARD_TIMEOUT_MS || 10000),
+  backoffMs: Number(process.env.FORWARD_BACKOFF_MS || 500),
+  dlqPath: process.env.DLQ_PATH || '/var/lib/orchestrator-router/dlq.jsonl',
+});
 
 function verifyGitHubSignature(raw: Buffer, header: string | undefined, secret: string): boolean {
   if (!secret || !header || !header.startsWith('sha256=')) return false;
@@ -36,11 +43,13 @@ app.get('/health', (_req: Request, res: Response) => {
     targets: router.targetCount(),
     repos: router.repoCount(),
     signature_verification: Boolean(WEBHOOK_SECRET),
+    pending: forwarder.stats().inflight,
+    dlq: forwarder.stats().dlq,
   });
 });
 
 // GitHub webhook endpoint
-app.post('/webhooks/github', async (req: Request, res: Response) => {
+app.post('/webhooks/github', (req: Request, res: Response) => {
   try {
     const raw = (req as Request & { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}));
     const signature = req.header('X-Hub-Signature-256');
@@ -58,15 +67,39 @@ app.post('/webhooks/github', async (req: Request, res: Response) => {
 
     const event = req.header('X-GitHub-Event') || 'unknown';
     const delivery = req.header('X-GitHub-Delivery') || undefined;
-    const result = await router.route(payload, event, raw, signature!, delivery);
+    const { repo, target } = router.resolve(payload);
 
-    res.json({
+    if (!target) {
+      return res.status(200).json({ success: true, routed: false, repo, event });
+    }
+
+    const url = `${target.url}${target.path || '/webhooks/github'}`;
+
+    // Ack GitHub immediately (it times out a delivery after ~10s); retry the
+    // forward in the background with backoff, and dead-letter what still fails
+    // rather than returning 500 to GitHub.
+    res.status(202).json({
       success: true,
-      routed: result.routed,
-      target: result.target?.name || null,
-      repo: result.repo,
-      event: result.event
+      accepted: true,
+      routed: true,
+      target: target.name,
+      repo,
+      event,
     });
+
+    void forwarder
+      .forward({
+        url,
+        rawBody: raw,
+        event,
+        signature: signature!,
+        delivery,
+        repo,
+        targetName: target.name,
+      })
+      .catch((error) => {
+        Logger.error('Forwarder crashed', error);
+      });
   } catch (error) {
     Logger.error('Webhook handling failed', error);
     res.status(500).json({ error: 'Internal server error' });
