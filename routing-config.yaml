@@ -9,5 +9,5 @@ hermes:
     url: "http://127.0.0.1:8644/p/orchestrator"
     path: "/webhooks/github-issues"
     repos:
-      # "*" is a catch-all for every repo not listed explicitly.
-      - "*"
+      # Explicit allowlist: only these repos are routed to the orchestrator.
+      - visualgovsolutions/orchestrator-router
