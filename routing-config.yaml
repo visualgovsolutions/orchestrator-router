@@ -1,29 +1,61 @@
-# Routing configuration: maps repos to Hermes deployments
-# Each Hermes deployment handles a subset of repos
+# Routing configuration: maps repos + optional work-item labels to Hermes deployments.
+#
+# Precedence for a delivery:
+#   1. a target whose `labels:` intersects the payload's labels (first label-declaring
+#      target in this file wins) — specialist profile routing;
+#   2. a target with no `labels:` (the repo's default/orchestrator);
+#   3. a `*` repo catch-all.
+# Targets with `labels` point at per-profile static webhook routes on the multiplexed
+# gateway (/p/<profile>/webhooks/<route-name>).
+#
+# Two kinds of specialist:
+#   - role agents (universal, all repos): frontend-developer, devops-engineer, research,
+#     database-engineer
+#   - project ops agents: melted-magic-ops (monitoring/alerting/infra for the Melted Magic
+#     website + admin portal; `ops`/`monitoring`/`alert` labels; never writes application code)
 
 hermes:
-  hermes1:
-    name: "Hermes 1"
-    url: "https://hermes1.example.com"
+  orchestrator:
+    name: "Orchestrator (hostinger-vps)"
+    # Default target: unlabelled items, `urgent`, or labels with no specialist.
+    url: "http://127.0.0.1:8644/p/orchestrator"
+    path: "/webhooks/github-issues"
     repos:
-      - visualgovsolutions/repo-1
-      - visualgovsolutions/repo-2
-      - visualgovsolutions/repo-3
-      # Add 20 repos here
+      - visualgovsolutions/orchestrator-router
+      - visualgovsolutions/MeltedMagicAdmin
+      - visualgovsolutions/meltedmagicprints
+      - visualgovsolutions/hermes-secondbrain
+      - visualgovsolutions/gpumenu
 
-  hermes2:
-    name: "Hermes 2"
-    url: "https://hermes2.example.com"
+  frontend-developer:
+    name: "Frontend Developer"
+    url: "http://127.0.0.1:8644/p/frontend-developer"
+    path: "/webhooks/github-frontend"
     repos:
-      - visualgovsolutions/repo-21
-      - visualgovsolutions/repo-22
-      - visualgovsolutions/repo-23
-      # Add 50 repos here
+      - visualgovsolutions/orchestrator-router
+    labels: [frontend]
 
-  # Add more Hermes deployments as needed
-  # hermes3:
-  #   name: "Hermes 3"
-  #   url: "https://hermes3.example.com"
-  #   repos:
-  #     - visualgovsolutions/repo-71
-  #     - visualgovsolutions/repo-72
+  research:
+    name: "Research"
+    url: "http://127.0.0.1:8644/p/research"
+    path: "/webhooks/github-research"
+    repos:
+      - visualgovsolutions/orchestrator-router
+    labels: [research]
+
+  devops-engineer:
+    name: "DevOps Engineer"
+    url: "http://127.0.0.1:8644/p/devops-engineer"
+    path: "/webhooks/github-devops"
+    repos:
+      - visualgovsolutions/orchestrator-router
+    labels: [devops, dns]
+
+  database-engineer:
+    name: "Database Engineer"
+    url: "http://127.0.0.1:8644/p/database-engineer"
+    path: "/webhooks/github-database"
+    repos:
+      - visualgovsolutions/orchestrator-router
+    labels: [database, sql, migration]
+
