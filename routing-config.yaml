@@ -24,6 +24,7 @@ hermes:
       - visualgovsolutions/orchestrator-router
       - visualgovsolutions/MeltedMagicAdmin
       - visualgovsolutions/meltedmagicprints
+      - visualgovsolutions/hermes-secondbrain
 
   frontend-developer:
     name: "Frontend Developer"
