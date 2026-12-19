@@ -25,6 +25,7 @@ hermes:
       - visualgovsolutions/MeltedMagicAdmin
       - visualgovsolutions/meltedmagicprints
       - visualgovsolutions/hermes-secondbrain
+      - visualgovsolutions/gpumenu
 
   frontend-developer:
     name: "Frontend Developer"
@@ -32,8 +33,6 @@ hermes:
     path: "/webhooks/github-frontend"
     repos:
       - visualgovsolutions/orchestrator-router
-      - visualgovsolutions/MeltedMagicAdmin
-      - visualgovsolutions/meltedmagicprints
     labels: [frontend]
 
   research:
@@ -42,8 +41,6 @@ hermes:
     path: "/webhooks/github-research"
     repos:
       - visualgovsolutions/orchestrator-router
-      - visualgovsolutions/MeltedMagicAdmin
-      - visualgovsolutions/meltedmagicprints
     labels: [research]
 
   devops-engineer:
@@ -52,8 +49,6 @@ hermes:
     path: "/webhooks/github-devops"
     repos:
       - visualgovsolutions/orchestrator-router
-      - visualgovsolutions/MeltedMagicAdmin
-      - visualgovsolutions/meltedmagicprints
     labels: [devops, dns]
 
   database-engineer:
@@ -62,15 +57,5 @@ hermes:
     path: "/webhooks/github-database"
     repos:
       - visualgovsolutions/orchestrator-router
-      - visualgovsolutions/MeltedMagicAdmin
-      - visualgovsolutions/meltedmagicprints
     labels: [database, sql, migration]
 
-  melted-magic-ops:
-    name: "Melted Magic Ops"
-    url: "http://127.0.0.1:8644/p/melted-magic-ops"
-    path: "/webhooks/github-ops"
-    repos:
-      - visualgovsolutions/MeltedMagicAdmin
-      - visualgovsolutions/meltedmagicprints
-    labels: [ops, monitoring, alert]
